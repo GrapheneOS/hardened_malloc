@@ -1,5 +1,6 @@
 cc_test {
     name: "memtag_test",
+    enabled: device_has_arm_mte,
     srcs: ["memtag_test.cc"],
     cflags: [
         "-Wall",

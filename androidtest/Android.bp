@@ -1,5 +1,10 @@
+device_has_arm_mte = select(product_variable("device_has_arm_mte"), {
+    any @ value: value,
+})
+
 java_test_host {
     name: "HMallocTest",
+    enabled: device_has_arm_mte,
     srcs: [
         "src/**/*.java",
     ],
