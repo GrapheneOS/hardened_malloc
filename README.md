@@ -82,8 +82,8 @@ For external malloc replacement with musl, musl 1.1.20 is required. However,
 there will be custom integration offering better performance in the future
 along with other hardening for the C standard library implementation.
 
-For Android, only the current generation, actively developed maintenance branch of the Android
-Open Source Project will be supported, which currently means `android17-release`.
+For Android, only the latest stable release branch of the Android Open Source
+Project will be supported, which currently means `android17-qpr2-release`.
 
 ## Testing
 
