@@ -2149,7 +2149,7 @@ EXPORT size_t h_malloc_object_size_fast(const void *p) {
 
 EXPORT int h_mallopt(UNUSED int param, UNUSED int value) {
 #ifdef __ANDROID__
-    if (param == M_PURGE) {
+    if (param == M_PURGE || param == M_PURGE_ALL) {
         h_malloc_trim(0);
         return 1;
     }
