@@ -78,6 +78,15 @@ bool memory_protect_rw_metadata(void *ptr, size_t size) {
 }
 
 #ifdef HAVE_COMPATIBLE_MREMAP
+bool memory_map_fixed(void *ptr, size_t size) {
+    void *p = mmap(ptr, size, PROT_NONE, MAP_ANONYMOUS|MAP_PRIVATE|MAP_FIXED, -1, 0);
+    bool ret = p == MAP_FAILED;
+    if (unlikely(ret) && errno != ENOMEM) {
+        fatal_error("non-ENOMEM MAP_FIXED mmap failure");
+    }
+    return ret;
+}
+
 bool memory_remap(void *old, size_t old_size, size_t new_size) {
     void *ptr = mremap(old, old_size, new_size, 0);
     bool ret = ptr == MAP_FAILED;

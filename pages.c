@@ -60,11 +60,6 @@ void *allocate_pages_aligned(size_t usable_size, size_t alignment, size_t guard_
     size_t trail_size = alloc_size - lead_size - usable_size;
     void *base = (char *)usable + lead_size;
 
-    if (unlikely(memory_protect_rw(base, usable_size))) {
-        memory_unmap(real, real_alloc_size);
-        return NULL;
-    }
-
     if (lead_size) {
         if (unlikely(memory_unmap(real, lead_size))) {
             memory_unmap(real, real_alloc_size);
@@ -72,11 +67,29 @@ void *allocate_pages_aligned(size_t usable_size, size_t alignment, size_t guard_
         }
     }
 
+    // Unmap the old trailing region (the original trailing guard plus the trail
+    // alignment padding beyond it) and remap just the trailing guard directly
+    // after the usable area, so the final layout is [guard][lead_pad][usable]
+    // [guard] with alignment padding beyond the trailing guard. This keeps the
+    // guard_size in the region metadata describing a real guard region at the
+    // position deallocate_pages() and the quarantine expect, instead of
+    // eliminating the guard and leaving alignment padding in its place.
     if (trail_size) {
-        if (unlikely(memory_unmap((char *)base + usable_size + guard_size, trail_size))) {
+        if (unlikely(memory_unmap((char *)base + usable_size, trail_size + guard_size))) {
             memory_unmap((char *)real + lead_size, real_alloc_size - lead_size);
             return NULL;
         }
+        if (unlikely(memory_map_fixed((char *)base + usable_size, guard_size))) {
+            memory_unmap((char *)real + lead_size, real_alloc_size - lead_size);
+            return NULL;
+        }
+    }
+
+    // Establish the RW VMA only after the VMA layout is finalized, so the usable
+    // pages are never mapped between PROT_NONE fragments from the remap.
+    if (unlikely(memory_protect_rw(base, usable_size))) {
+        memory_unmap((char *)real + lead_size, real_alloc_size - lead_size);
+        return NULL;
     }
 
     return base;
