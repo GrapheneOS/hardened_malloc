@@ -23,7 +23,9 @@ void *allocate_pages(size_t usable_size, size_t guard_size, bool unprotect, cons
     memory_set_name(real, real_size, name);
     void *usable = (char *)real + guard_size;
     if (unprotect && unlikely(memory_protect_rw(usable, usable_size))) {
-        memory_unmap(real, real_size);
+        if (unlikely(memory_unmap(real, real_size))) {
+            fatal_error("failed to unmap pages after failed unprotect");
+        }
         return NULL;
     }
     return usable;
@@ -61,20 +63,26 @@ void *allocate_pages_aligned(size_t usable_size, size_t alignment, size_t guard_
     void *base = (char *)usable + lead_size;
 
     if (unlikely(memory_protect_rw(base, usable_size))) {
-        memory_unmap(real, real_alloc_size);
+        if (unlikely(memory_unmap(real, real_alloc_size))) {
+            fatal_error("failed to unmap pages after failed unprotect");
+        }
         return NULL;
     }
 
     if (lead_size) {
         if (unlikely(memory_unmap(real, lead_size))) {
-            memory_unmap(real, real_alloc_size);
+            if (unlikely(memory_unmap(real, real_alloc_size))) {
+                fatal_error("failed to unmap pages after failed lead unmap");
+            }
             return NULL;
         }
     }
 
     if (trail_size) {
         if (unlikely(memory_unmap((char *)base + usable_size + guard_size, trail_size))) {
-            memory_unmap((char *)real + lead_size, real_alloc_size - lead_size);
+            if (unlikely(memory_unmap((char *)real + lead_size, real_alloc_size - lead_size))) {
+                fatal_error("failed to unmap pages after failed trail unmap");
+            }
             return NULL;
         }
     }

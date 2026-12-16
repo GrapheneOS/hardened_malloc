@@ -28,6 +28,7 @@
 #define COLD __attribute__((cold))
 #define UNUSED __attribute__((unused))
 #define EXPORT __attribute__((visibility("default")))
+#define WARN_UNUSED_RESULT __attribute__((warn_unused_result))
 
 #define STRINGIFY(s) #s
 #define ALIAS(f) __attribute__((alias(STRINGIFY(f))))
