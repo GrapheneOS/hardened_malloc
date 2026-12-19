@@ -422,6 +422,9 @@ was a bit less important and if a core goal was finding latent bugs.
       even for code compiled with earlier standards (detects type confusion if
       the size is different) and by various containers using the allocator API
       directly
+        * Not available with the Android integration, which keeps the
+          platform's C++ standard library (libc++) allocation functions: they
+          discard the size instead of passing it to the allocator
 * Isolated memory region for slab allocations
     * Top-level isolated regions for each arena
     * Divided up into isolated inner regions for each size class
