@@ -2141,7 +2141,7 @@ EXPORT size_t h_malloc_object_size_fast(const void *p) {
     }
 
     if (unlikely(slab_region_end == NULL)) {
-        return 0;
+        return SIZE_MAX;
     }
 
     return SIZE_MAX;
