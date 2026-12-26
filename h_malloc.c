@@ -1067,7 +1067,9 @@ static void regions_quarantine_deallocate_pages(void *p, size_t size, size_t pur
         return;
     }
 
-    memory_protect(p, purge_size);
+    if (unlikely(memory_protect(p, purge_size))) {
+        fatal_error("failed to protect quarantined memory");
+    }
     memory_purge(p, purge_size);
     memory_set_name(p, purge_size, "malloc large quarantine");
 
@@ -1099,7 +1101,9 @@ static void regions_quarantine_deallocate_pages(void *p, size_t size, size_t pur
     mutex_unlock(&ra->lock);
 
     if (target.p != NULL) {
-        memory_unmap(target.p, target.size);
+        if (unlikely(memory_unmap(target.p, target.size))) {
+            fatal_error("failed to unmap quarantined memory");
+        }
     }
 }
 
@@ -1136,7 +1140,9 @@ static bool regions_grow(void) {
         }
     }
 
-    memory_protect(ra->regions, ra->total * sizeof(struct region_metadata));
+    if (unlikely(memory_protect(ra->regions, ra->total * sizeof(struct region_metadata)))) {
+        fatal_error("failed to protect old region table");
+    }
     memory_purge(ra->regions, ra->total * sizeof(struct region_metadata));
     ra->free = ra->free + ra->total;
     ra->total = newtotal;
@@ -1748,8 +1754,8 @@ EXPORT void *h_realloc(void *old, size_t size) {
                 char *old_end = (char *)old + old_size;
                 if (new_guard_end < old_end) {
                     regions_quarantine_deallocate_pages(new_guard_end, old_size - size, old_end - new_guard_end, 0);
-                } else {
-                    memory_unmap(new_guard_end, old_end + old_guard_size - new_guard_end);
+                } else if (unlikely(memory_unmap(new_guard_end, old_end + old_guard_size - new_guard_end))) {
+                    fatal_error("failed to unmap guard region after in-place realloc shrink");
                 }
 
                 mutex_lock(&ra->lock);
@@ -1773,7 +1779,9 @@ EXPORT void *h_realloc(void *old, size_t size) {
                 size_t extra = size - old_size;
                 if (!memory_remap((char *)old + old_size, old_guard_size, old_guard_size + extra)) {
                     if (memory_protect_rw((char *)old + old_size, extra)) {
-                        memory_unmap(guard_end, extra);
+                        if (unlikely(memory_unmap(guard_end, extra))) {
+                            fatal_error("failed to unmap guard region after failed realloc remap");
+                        }
                     } else {
                         mutex_lock(&ra->lock);
                         struct region_metadata *region = regions_find(old);
@@ -1818,8 +1826,12 @@ EXPORT void *h_realloc(void *old, size_t size) {
                     stats_large_deallocate(ra, size);
                     mutex_unlock(&ra->lock);
 
-                    memory_unmap((char *)new - new_guard_size, new_guard_size);
-                    memory_unmap((char *)new + size, new_guard_size);
+                    if (unlikely(memory_unmap((char *)new - new_guard_size, new_guard_size))) {
+                        fatal_error("failed to unmap new guard region after realloc remap failure");
+                    }
+                    if (unlikely(memory_unmap((char *)new + size, new_guard_size))) {
+                        fatal_error("failed to unmap trailing guard region after realloc remap failure");
+                    }
 
                     thread_seal_metadata();
                     return NULL;
@@ -1839,8 +1851,12 @@ EXPORT void *h_realloc(void *old, size_t size) {
                 stats_large_deallocate(ra, old_size);
                 mutex_unlock(&ra->lock);
 
-                memory_unmap((char *)old - old_guard_size, old_guard_size);
-                memory_unmap((char *)old + old_size, old_guard_size);
+                if (unlikely(memory_unmap((char *)old - old_guard_size, old_guard_size))) {
+                    fatal_error("failed to unmap old guard region after realloc remap");
+                }
+                if (unlikely(memory_unmap((char *)old + old_size, old_guard_size))) {
+                    fatal_error("failed to unmap trailing guard region after realloc remap");
+                }
 
                 thread_seal_metadata();
                 return new;
