@@ -58,6 +58,20 @@ class TestSimpleMemoryCorruption(unittest.TestCase):
         self.assertEqual(stderr.decode(
             "utf-8"), "fatal allocator error: invalid sized deallocation alignment (small)\n")
 
+    def test_invalid_free_aligned_sized_small_zero(self):
+        _stdout, stderr, returncode = self.run_test(
+            "invalid_free_aligned_sized_small_zero")
+        self.assertEqual(returncode, -6)
+        self.assertEqual(stderr.decode(
+            "utf-8"), "fatal allocator error: invalid sized deallocation alignment (small)\n")
+
+    def test_invalid_free_aligned_sized_large_nonpow2(self):
+        _stdout, stderr, returncode = self.run_test(
+            "invalid_free_aligned_sized_large_nonpow2")
+        self.assertEqual(returncode, -6)
+        self.assertEqual(stderr.decode(
+            "utf-8"), "fatal allocator error: invalid sized deallocation alignment (large)\n")
+
     def test_free_sized_small(self):
         _stdout, _stderr, returncode = self.run_test("free_sized_small")
         self.assertEqual(returncode, 0)
