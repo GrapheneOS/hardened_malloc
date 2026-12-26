@@ -1969,7 +1969,8 @@ EXPORT void h_free_aligned_sized(void *p, size_t alignment, size_t expected_size
     expected_size = adjust_size_for_canary(expected_size);
 
     if (p < get_slab_region_end() && p >= ro.slab_region_start) {
-        if (unlikely((alignment - 1) & alignment || alignment > PAGE_SIZE)) {
+        if (unlikely(alignment == 0 || (alignment - 1) & alignment ||
+                     alignment > PAGE_SIZE)) {
             fatal_error("invalid sized deallocation alignment (small)");
         }
 
@@ -1987,6 +1988,10 @@ EXPORT void h_free_aligned_sized(void *p, size_t alignment, size_t expected_size
         deallocate_small(p, &expected_size);
         thread_seal_metadata();
         return;
+    }
+
+    if (unlikely(alignment == 0 || (alignment - 1) & alignment)) {
+        fatal_error("invalid sized deallocation alignment (large)");
     }
 
     int saved_errno = errno;

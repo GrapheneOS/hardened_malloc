@@ -65,6 +65,8 @@ EXECUTABLES := \
     aligned_sized_delete_large \
     invalid_aligned_sized_delete_large \
     invalid_free_aligned_sized_small \
+    invalid_free_aligned_sized_small_zero \
+    invalid_free_aligned_sized_large_nonpow2 \
     free_sized_small \
     free_sized_large \
     unaligned_malloc_usable_size_small \
